@@ -21,6 +21,10 @@ export type PlutusList = {
   items: PlutusData[];
 };
 
+/**
+ * Plutus data maps can repeat a key. Repeated integer keys share one entry in `data`, which keeps the first value.
+ * Use `cbor` or Serialization.PlutusMap when every entry is needed.
+ */
 export type PlutusMap = {
   /** This may be set when deserializing a datum. Useful for round-trip reserialization. */
   cbor?: HexBlob;

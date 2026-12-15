@@ -218,9 +218,11 @@ export class PlutusData {
         const plutusMap = this.#map!;
         const coreMap = new Map<Cardano.PlutusData, Cardano.PlutusData>();
         const keys = plutusMap.getKeys();
+        const values = plutusMap.getValues();
         for (let i = 0; i < keys.getLength(); i++) {
-          const key = keys.get(i);
-          coreMap.set(key.toCore(), plutusMap.get(key)!.toCore());
+          const key = keys.get(i).toCore();
+          // Repeated primitive keys share one core entry, it keeps the first value as get() does.
+          if (!coreMap.has(key)) coreMap.set(key, values.get(i).toCore());
         }
         return { cbor: this.toCbor(), data: coreMap } as Cardano.PlutusMap;
       }

@@ -192,9 +192,11 @@ export class TransactionMetadatum {
         const metadatumMap = this.#map!;
         const coreMap = new Map<Cardano.Metadatum, Cardano.Metadatum>();
         const keys = metadatumMap.getKeys();
+        const values = metadatumMap.getValues();
         for (let i = 0; i < keys.getLength(); i++) {
-          const key = keys.get(i);
-          coreMap.set(key.toCore(), metadatumMap.get(key)!.toCore());
+          const key = keys.get(i).toCore();
+          // Repeated primitive keys share one core entry, it keeps the first value as get() does.
+          if (!coreMap.has(key)) coreMap.set(key, values.get(i).toCore());
         }
         return coreMap;
       }

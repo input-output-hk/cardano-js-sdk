@@ -27,6 +27,32 @@ describe('PlutusData', () => {
     expect(data.hash()).toEqual('f5e45fd57d6c5591dd9e83e76943827c4f4a9eacefd5ac974f48afd8420765a6');
   });
 
+  describe('map with a repeated key', () => {
+    const integerKeyCbor = HexBlob('a3050607080509');
+    const bytesKeyCbor = HexBlob('a342abcd0641070842abcd09');
+
+    it('reads every value by position', () => {
+      const values = Serialization.PlutusData.fromCbor(bytesKeyCbor).asMap()!.getValues();
+      expect([0, 1, 2].map((i) => values.get(i).asInteger())).toEqual([6n, 8n, 9n]);
+    });
+
+    it('keeps the value of each entry of a repeated byte string key in the core form', () => {
+      const core = Serialization.PlutusData.fromCbor(bytesKeyCbor).toCore() as Cardano.PlutusMap;
+      expect([...core.data.values()]).toEqual([6n, 8n, 9n]);
+      expect(Serialization.PlutusData.fromCore({ data: core.data }).toCbor()).toEqual(bytesKeyCbor);
+    });
+
+    it('collapses a repeated integer key into one entry with the first value in the core form', () => {
+      const data = Serialization.PlutusData.fromCbor(integerKeyCbor);
+      const core = data.toCore() as Cardano.PlutusMap;
+      expect([...core.data.entries()]).toEqual([
+        [5n, 6n],
+        [7n, 8n]
+      ]);
+      expect(data.toCbor()).toEqual(integerKeyCbor);
+    });
+  });
+
   describe('Integer', () => {
     it('decodes a negative bignum as minus one minus the unsigned value in its byte string', () => {
       const cbor = HexBlob('c34a01020304050607080910');

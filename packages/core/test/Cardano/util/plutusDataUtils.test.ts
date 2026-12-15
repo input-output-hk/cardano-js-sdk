@@ -40,5 +40,19 @@ describe('plutusDataUtils', () => {
         )
       ).toEqual({ key: nonStringValue });
     });
+
+    it('keeps the first value of a repeated key', () => {
+      expect(
+        Cardano.util.tryConvertPlutusMapToUtf8Record(
+          {
+            data: new Map<Cardano.PlutusData, Cardano.PlutusData>([
+              [Buffer.from('key', 'utf8'), Buffer.from('first', 'utf8')],
+              [Buffer.from('key', 'utf8'), Buffer.from('second', 'utf8')]
+            ])
+          },
+          dummyLogger
+        )
+      ).toEqual({ key: 'first' });
+    });
   });
 });

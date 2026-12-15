@@ -42,6 +42,8 @@ export const tryConvertPlutusMapToUtf8Record = (
       logger.warn('Failed to decode plutus map key', key);
       continue;
     }
+    // The first value of a repeated key wins, same as Serialization.PlutusMap.get()
+    if (Object.prototype.hasOwnProperty.call(record, keyAsStr)) continue;
     record[keyAsStr] = tryConvertPlutusDataToUtf8String(value);
   }
   return record;
