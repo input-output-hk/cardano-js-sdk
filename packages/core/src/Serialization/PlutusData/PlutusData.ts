@@ -220,9 +220,14 @@ export class PlutusData {
         const keys = plutusMap.getKeys();
         const values = plutusMap.getValues();
         for (let i = 0; i < keys.getLength(); i++) {
-          const key = keys.get(i).toCore();
-          // Repeated primitive keys share one core entry, it keeps the first value as get() does.
-          if (!coreMap.has(key)) coreMap.set(key, values.get(i).toCore());
+          let key = keys.get(i).toCore();
+          if (coreMap.has(key)) {
+            // Repeated integer keys share one core entry, it keeps the first value as get() does.
+            if (!CardanoUtil.isPlutusBoundedBytes(key)) continue;
+            // Two byte string keys can be built from the same buffer, a copy keeps both entries.
+            key = new Uint8Array(key);
+          }
+          coreMap.set(key, values.get(i).toCore());
         }
         return { cbor: this.toCbor(), data: coreMap } as Cardano.PlutusMap;
       }

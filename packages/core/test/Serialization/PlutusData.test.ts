@@ -42,6 +42,18 @@ describe('PlutusData', () => {
       expect(Serialization.PlutusData.fromCore({ data: core.data }).toCbor()).toEqual(bytesKeyCbor);
     });
 
+    it('keeps both entries when two keys are built from the same buffer', () => {
+      const bytes = new Uint8Array([171, 205]);
+      const map = new Serialization.PlutusMap();
+      map.insert(Serialization.PlutusData.newBytes(bytes), Serialization.PlutusData.newInteger(6n));
+      map.insert(Serialization.PlutusData.newBytes(bytes), Serialization.PlutusData.newInteger(8n));
+      const core = Serialization.PlutusData.newMap(map).toCore() as Cardano.PlutusMap;
+      expect([...core.data.entries()]).toEqual([
+        [bytes, 6n],
+        [bytes, 8n]
+      ]);
+    });
+
     it('collapses a repeated integer key into one entry with the first value in the core form', () => {
       const data = Serialization.PlutusData.fromCbor(integerKeyCbor);
       const core = data.toCore() as Cardano.PlutusMap;
