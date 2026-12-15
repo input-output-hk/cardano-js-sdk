@@ -352,4 +352,33 @@ describe('NftMetadata.fromPlutusData', () => {
       name: 'nmkrNFT8may'
     });
   });
+
+  it('parses metadata with a repeated "__proto__" key', () => {
+    const result = Asset.NftMetadata.fromPlutusData(
+      {
+        constructor: 0n,
+        fields: {
+          items: [
+            {
+              data: new Map<Cardano.PlutusData, Cardano.PlutusData>([
+                [utf8ToBytes('name'), utf8ToBytes('some name')],
+                [utf8ToBytes('image'), utf8ToBytes('ipfs://some_hash')],
+                [utf8ToBytes('__proto__'), 1n],
+                [utf8ToBytes('__proto__'), new Uint8Array([255])],
+                [utf8ToBytes('length'), 2n]
+              ])
+            },
+            1n
+          ]
+        }
+      },
+      logger
+    );
+    expect(result?.otherProperties).toEqual(
+      new Map([
+        ['__proto__', 1n],
+        ['length', 2n]
+      ])
+    );
+  });
 });

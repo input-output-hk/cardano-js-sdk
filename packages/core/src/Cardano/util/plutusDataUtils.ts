@@ -21,11 +21,13 @@ export const isConstrPlutusData = (plutusData: unknown): plutusData is ConstrPlu
 export const isPlutusBigInt = (plutusData: unknown): plutusData is bigint => typeof plutusData === 'bigint';
 
 const utf8Decoder = new TextDecoder('utf8', { fatal: true });
+// Keeps a leading BOM, so different keys never convert to the same string
+const utf8KeyDecoder = new TextDecoder('utf8', { fatal: true, ignoreBOM: true });
 
-const tryConvertPlutusDataToUtf8String = (data: PlutusData): PlutusData | string => {
+const tryConvertPlutusDataToUtf8String = (data: PlutusData, decoder = utf8Decoder): PlutusData | string => {
   if (!isPlutusBoundedBytes(data)) return data;
   try {
-    return utf8Decoder.decode(data);
+    return decoder.decode(data);
   } catch {
     return data;
   }
@@ -35,15 +37,16 @@ export const tryConvertPlutusMapToUtf8Record = (
   map: PlutusMap,
   logger: Logger
 ): Partial<Record<string, string | PlutusData>> => {
-  const record: Partial<Record<string, string | PlutusData>> = {};
+  // No prototype, so a '__proto__' key is stored as any other key
+  const record: Partial<Record<string, string | PlutusData>> = Object.create(null);
   for (const [key, value] of map.data.entries()) {
-    const keyAsStr = tryConvertPlutusDataToUtf8String(key);
+    const keyAsStr = tryConvertPlutusDataToUtf8String(key, utf8KeyDecoder);
     if (typeof keyAsStr !== 'string') {
       logger.warn('Failed to decode plutus map key', key);
       continue;
     }
     // The first value of a repeated key wins, same as Serialization.PlutusMap.get()
-    if (Object.prototype.hasOwnProperty.call(record, keyAsStr)) continue;
+    if (keyAsStr in record) continue;
     record[keyAsStr] = tryConvertPlutusDataToUtf8String(value);
   }
   return record;

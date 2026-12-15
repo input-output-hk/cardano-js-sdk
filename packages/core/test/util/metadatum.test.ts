@@ -151,5 +151,28 @@ describe('util.metadatum', () => {
     it('returns the metadatum object from a nexted json object', () => {
       expect(metadatumToJson(nestedMetadatum)).toMatchObject(nestedJson);
     });
+
+    it('keeps the first value of a repeated byte string, list or map key', () => {
+      const keys: Array<() => Metadatum> = [
+        () => new Uint8Array([1, 2]),
+        () => ['a', 1n],
+        () => new Map<Metadatum, Metadatum>([['a', new Uint8Array([1])]])
+      ];
+      for (const key of keys) {
+        const metadatum: Metadatum = new Map<Metadatum, Metadatum>([
+          [key(), 'first'],
+          [key(), 'second']
+        ]);
+        expect(Object.values(metadatumToJson(metadatum))).toEqual(['first']);
+      }
+    });
+
+    it('keeps the last value of different keys that convert to the same property', () => {
+      const metadatum: Metadatum = new Map<Metadatum, Metadatum>([
+        [1n, 'integer'],
+        ['1', 'text']
+      ]);
+      expect(metadatumToJson(metadatum)).toEqual({ 1: 'text' });
+    });
   });
 });
