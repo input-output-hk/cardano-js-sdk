@@ -128,7 +128,7 @@ export class TransactionMetadatum {
           case CborTag.NegativeBigNum: {
             reader.readTag();
             const bytes = reader.readByteString();
-            data.#integer = TransactionMetadatum.bufferToBigint(bytes) * -1n;
+            data.#integer = -1n - TransactionMetadatum.bufferToBigint(bytes);
             data.#kind = TransactionMetadatumKind.Integer;
             break;
           }

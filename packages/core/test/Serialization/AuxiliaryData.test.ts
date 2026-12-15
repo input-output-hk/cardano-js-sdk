@@ -499,4 +499,13 @@ describe('AuxiliaryData', () => {
       expect(map1.equals(map3)).toBeFalsy();
     });
   });
+
+  it('decodes a negative bignum as minus one minus the unsigned value in its byte string', () => {
+    const cbor = HexBlob('c34a01020304050607080910');
+    const data = Serialization.TransactionMetadatum.fromCbor(cbor);
+    const value = -1n - 0x01_02_03_04_05_06_07_08_09_10n;
+    expect(data.asInteger()).toEqual(value);
+    expect(data.toCore()).toEqual(value);
+    expect(Serialization.TransactionMetadatum.fromCore(data.toCore()).toCbor()).toEqual(cbor);
+  });
 });

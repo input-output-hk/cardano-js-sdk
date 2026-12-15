@@ -150,7 +150,7 @@ export class PlutusData {
           case CborTag.NegativeBigNum: {
             reader.readTag();
             const bytes = reader.readByteString();
-            data.#integer = PlutusData.bufferToBigint(bytes) * -1n;
+            data.#integer = -1n - PlutusData.bufferToBigint(bytes);
             data.#kind = PlutusDataKind.Integer;
             break;
           }
