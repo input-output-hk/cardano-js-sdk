@@ -87,5 +87,20 @@ describe('plutusDataUtils', () => {
         ['length', 2n]
       ]);
     });
+
+    it('returns a record with the Object prototype', () => {
+      const record = Cardano.util.tryConvertPlutusMapToUtf8Record(
+        {
+          data: new Map<Cardano.PlutusData, Cardano.PlutusData>([
+            [Buffer.from('name', 'utf8'), Buffer.from('Foo', 'utf8')]
+          ])
+        },
+        dummyLogger
+      );
+      expect(Object.getPrototypeOf(record)).toBe(Object.prototype);
+      // eslint-disable-next-line no-prototype-builtins
+      expect(record.hasOwnProperty('name')).toBe(true);
+      expect(String(record)).toBe('[object Object]');
+    });
   });
 });

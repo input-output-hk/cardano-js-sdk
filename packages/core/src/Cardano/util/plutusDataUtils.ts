@@ -37,8 +37,7 @@ export const tryConvertPlutusMapToUtf8Record = (
   map: PlutusMap,
   logger: Logger
 ): Partial<Record<string, string | PlutusData>> => {
-  // No prototype, so a '__proto__' key is stored as any other key
-  const record: Partial<Record<string, string | PlutusData>> = Object.create(null);
+  const entries = new Map<string, string | PlutusData>();
   for (const [key, value] of map.data.entries()) {
     const keyAsStr = tryConvertPlutusDataToUtf8String(key, utf8KeyDecoder);
     if (typeof keyAsStr !== 'string') {
@@ -46,8 +45,9 @@ export const tryConvertPlutusMapToUtf8Record = (
       continue;
     }
     // The first value of a repeated key wins, same as Serialization.PlutusMap.get()
-    if (keyAsStr in record) continue;
-    record[keyAsStr] = tryConvertPlutusDataToUtf8String(value);
+    if (entries.has(keyAsStr)) continue;
+    entries.set(keyAsStr, tryConvertPlutusDataToUtf8String(value));
   }
-  return record;
+  // Object.fromEntries stores a '__proto__' key as any other key, and the record keeps the Object prototype
+  return Object.fromEntries(entries);
 };
