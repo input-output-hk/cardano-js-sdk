@@ -87,7 +87,9 @@ const firstEntryOfEachKey = (map: MetadatumMap): Array<[Metadatum, Metadatum]> =
 /**
  * Converts any Metadatum object to json.
  *
- * A repeated key of a map keeps its first value, a json object cannot hold the others.
+ * A repeated key of a map keeps its first value, a json object cannot hold the others. Different keys can
+ * convert to the same property, such as the byte string 0x01 and the text '1', then the later of their
+ * first entries sets the property.
  *
  * @param metadatum The metadatum to be converted to json.
  * @returns The json object.

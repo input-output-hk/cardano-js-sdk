@@ -1,4 +1,6 @@
+import { HexBlob } from '@cardano-sdk/util';
 import { Metadatum } from '../../src/Cardano/types/AuxiliaryData';
+import { TransactionMetadatum } from '../../src/Serialization';
 import { asMetadatumArray, asMetadatumMap, jsonToMetadatum, metadatumToJson } from '../../src/util/metadatum';
 
 const nestedJson = {
@@ -173,6 +175,12 @@ describe('util.metadatum', () => {
         ['1', 'text']
       ]);
       expect(metadatumToJson(metadatum)).toEqual({ 1: 'text' });
+    });
+
+    it('drops a repeated key before different keys of the same property are resolved', () => {
+      // { h'01': 1, "1": 2, h'01': 3 }
+      const metadatum = TransactionMetadatum.fromCbor(HexBlob('a3410101613102410103')).toCore();
+      expect(metadatumToJson(metadatum)).toEqual({ 1: 2n });
     });
   });
 });
