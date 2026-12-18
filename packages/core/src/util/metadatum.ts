@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { InvalidArgumentError } from '@cardano-sdk/util';
+import { bytesToHex } from './misc';
 import type { Metadatum, MetadatumMap } from '../Cardano/types/AuxiliaryData';
 
 /**
@@ -63,8 +64,32 @@ export const jsonToMetadatum = (json: any): Metadatum => {
   }
 };
 
+/** Identifies a metadatum by its type and content, two keys of a map are the same key when their ids match. */
+const metadatumId = (metadatum: Metadatum): string => {
+  if (typeof metadatum === 'bigint') return `i${metadatum}`;
+  if (typeof metadatum === 'string') return JSON.stringify(metadatum);
+  if (ArrayBuffer.isView(metadatum)) return `h${bytesToHex(metadatum)}`;
+  if (Array.isArray(metadatum)) return `[${metadatum.map(metadatumId).join(',')}]`;
+  if (metadatum instanceof Map) return `{${[...metadatum].map((entry) => entry.map(metadatumId).join(':')).join(',')}}`;
+  return String(metadatum);
+};
+
+/** The entries of a map without the later entries of a repeated key. */
+const firstEntryOfEachKey = (map: MetadatumMap): Array<[Metadatum, Metadatum]> => {
+  const entries = new Map<string, [Metadatum, Metadatum]>();
+  for (const entry of map) {
+    const id = metadatumId(entry[0]);
+    if (!entries.has(id)) entries.set(id, entry);
+  }
+  return [...entries.values()];
+};
+
 /**
  * Converts any Metadatum object to json.
+ *
+ * A repeated key of a map keeps its first value, a json object cannot hold the others. Different keys can
+ * convert to the same property, such as the byte string 0x01 and the text '1', then the later of their
+ * first entries sets the property.
  *
  * @param metadatum The metadatum to be converted to json.
  * @returns The json object.
@@ -92,13 +117,9 @@ export const metadatumToJson = (metadatum: Metadatum): any => {
       } else if (ArrayBuffer.isView(metadatum)) {
         return new Uint8Array(metadatum);
       }
-      const object: Object = {};
-
-      for (const [key, value] of metadatum.entries()) {
-        object[metadatumToJson(key) as keyof Object] = metadatumToJson(value);
-      }
-
-      return object;
+      return Object.fromEntries(
+        firstEntryOfEachKey(metadatum).map(([key, value]) => [metadatumToJson(key), metadatumToJson(value)])
+      );
     }
   }
 };

@@ -111,6 +111,24 @@ export class PlutusMap {
   }
 
   /**
+   * Gets all the values from the map as a plutus list, in the same order as getKeys().
+   *
+   * A key can be repeated with different values. get() only finds the first one, pair this list
+   * with getKeys() by index to read every entry.
+   *
+   * @returns The values of the map as a plutus list.
+   */
+  getValues(): PlutusList {
+    const list = new PlutusList();
+
+    for (const elem of this.#map.values()) {
+      list.add(elem);
+    }
+
+    return list;
+  }
+
+  /**
    * Indicates whether some other PlutusMap is "equal to" this one.
    *
    * @param other The other object to be compared.

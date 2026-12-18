@@ -1,6 +1,7 @@
-import { Asset, Cardano } from '@cardano-sdk/core';
+import { Asset, Cardano, Serialization } from '@cardano-sdk/core';
 import { Buffer } from 'buffer';
 import { CIP67Assets, withCIP67, withHandles, withMint, withUtxo } from '../../../src/operators/Mappers';
+import { HexBlob } from '@cardano-sdk/util';
 import { Mappers, ProjectionEvent } from '../../../src';
 import {
   NFTSubHandleOutput,
@@ -369,6 +370,28 @@ describe('withHandles', () => {
       );
       expect(handles[0].parentHandle).toBe('handl');
       expect(handles[0].handle).toBe('virtual@handl');
+    });
+
+    it('resolves a virtual subhandle to the "ada" address when another key only differs by a leading BOM', async () => {
+      const datum = Serialization.PlutusData.fromCore(virtualSubHandleOutput.datum!);
+      const address =
+        '39007ad324c4fb08709dd997f6b2ba7980d5007103a2aa3f7a7eb8b44bc6f1a8e379127b811583070faf74db00d880d45027fe6171b1b69bd9ca';
+      const resolvedAddresses = `a1436164615839${address.slice(2)}`;
+      const cbor = datum.toCbor();
+      expect(cbor).toContain(resolvedAddresses);
+      const bomEntry = `46efbbbf6164615839${address.slice(2, 4)}${'11'.repeat(56)}`;
+      const datumWithBomKey = Serialization.PlutusData.fromCbor(
+        HexBlob(cbor.replace(resolvedAddresses, `a2${bomEntry}${resolvedAddresses.slice(2)}`))
+      ).toCore();
+
+      const { handles } = await project({
+        body: { outputs: [{ ...virtualSubHandleOutput, datum: datumWithBomKey }] },
+        inputSource: Cardano.InputSource.inputs
+      } as Cardano.OnChainTx);
+
+      expect(handles[0].latestOwnerAddress).toBe(
+        'addr_test1qpadxfxylvy8p8wejlmt9wnesr2squgr524r77n7hz6yh3h34r3hjynmsy2cxpc04a6dkqxcsr29qfl7v9cmrd5mm89qqh563f'
+      );
     });
 
     it('adds parentHandle data for NFT subhandles', async () => {

@@ -499,4 +499,39 @@ describe('AuxiliaryData', () => {
       expect(map1.equals(map3)).toBeFalsy();
     });
   });
+
+  describe('map with a repeated key', () => {
+    const integerKeyCbor = HexBlob('a3050607080509');
+    const bytesKeyCbor = HexBlob('a342abcd0641070842abcd09');
+
+    it('reads every value by position', () => {
+      const values = Serialization.TransactionMetadatum.fromCbor(bytesKeyCbor).asMap()!.getValues();
+      expect([0, 1, 2].map((i) => values.get(i).asInteger())).toEqual([6n, 8n, 9n]);
+    });
+
+    it('keeps the value of each entry of a repeated byte string key in the core form', () => {
+      const core = Serialization.TransactionMetadatum.fromCbor(bytesKeyCbor).toCore() as Cardano.MetadatumMap;
+      expect([...core.values()]).toEqual([6n, 8n, 9n]);
+      expect(Serialization.TransactionMetadatum.fromCore(core).toCbor()).toEqual(bytesKeyCbor);
+    });
+
+    it('collapses a repeated integer key into one entry with the first value in the core form', () => {
+      const data = Serialization.TransactionMetadatum.fromCbor(integerKeyCbor);
+      const core = data.toCore() as Cardano.MetadatumMap;
+      expect([...core.entries()]).toEqual([
+        [5n, 6n],
+        [7n, 8n]
+      ]);
+      expect(data.toCbor()).toEqual(integerKeyCbor);
+    });
+  });
+
+  it('decodes a negative bignum as minus one minus the unsigned value in its byte string', () => {
+    const cbor = HexBlob('c34a01020304050607080910');
+    const data = Serialization.TransactionMetadatum.fromCbor(cbor);
+    const value = -1n - 0x01_02_03_04_05_06_07_08_09_10n;
+    expect(data.asInteger()).toEqual(value);
+    expect(data.toCore()).toEqual(value);
+    expect(Serialization.TransactionMetadatum.fromCore(data.toCore()).toCbor()).toEqual(cbor);
+  });
 });
